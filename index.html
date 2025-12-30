@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>乐器行智慧管理平台</title>
+  <style>
+    /* 全局变量和基础样式 */
+    :root {
+      --primary: #387ef5; /* 更现代的蓝色 */
+      --danger: #ef473a;
+      --warning: #ffc900;
+      --info: #0088cc;
+      --bg-color: #f8f9fa; /* 浅灰色背景 */
+      --card-bg: #ffffff;
+      --text-color: #333333;
+      --light-text: #666666;
+      --border-color: #e0e0e0;
+      --shadow-light: rgba(0, 0, 0, 0.08);
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    }
+    body {
+      font-family: var(--font-family);
+      margin: 0; padding: 0;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      line-height: 1.6;
+    }
+    
+    /* 容器与页面布局 */
+    .app-container { padding: 15px; padding-bottom: 90px; }
+    .page-content { display: none; margin-top: 15px; } /* 页面内容上边距 */
+    .page-content.active { display: block; }
+    
+    /* 卡片样式 */
+    .card {
+      background: var(--card-bg);
+      padding: 18px; /* 增加内边距 */
+      border-radius: 12px;
+      box-shadow: 0 4px 12px var(--shadow-light); /* 更柔和的阴影 */
+      margin-bottom: 18px; /* 增加卡片间距 */
+      overflow: hidden; /* 防止内容溢出 */
+    }
+    h2, h3, h4 {
+      margin: 0 0 15px 0;
+      font-size: 18px;
+      color: var(--text-color);
+      display: flex;
+      align-items: center;
+      font-weight: 600;
+    }
+    h2::before, h3::before {
+      content: '';
+      width: 5px; height: 18px;
+      background: var(--primary);
+      border-radius: 3px;
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+
+    /* 表单元素 */
+    .input-group { display: flex; flex-direction: column; gap: 12px; } /* 增加间距 */
+    .row { display: flex; gap: 10px; align-items: flex-end; }
+    .row > * { flex: 1; min-width: 0; }
+    
+    label { font-size: 13px; color: var(--light-text); margin-bottom: 4px; display: block; }
+    input[type="text"], input[type="number"], input[type="date"], input[type="datetime-local"], select, textarea {
+      -webkit-appearance: none;
+      padding: 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 15px;
+      width: 100%;
+      box-sizing: border-box;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(56, 126, 245, 0.2); /* 焦点阴影 */
+    }
+    
+    /* 按钮样式 */
+    button {
+      padding: 12px 15px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+      flex-shrink: 0; /* 防止按钮被挤压 */
+    }
+    button:active { transform: translateY(1px); }
+    button.secondary { background: #8e8e93; }
+    button.danger { background: var(--danger); }
+    button.info { background: var(--info); }
+    button.warning { background: var(--warning); color: #333; }
+    button.small { padding: 6px 10px; font-size: 12px; }
+    button.icon-btn {
+        background: none; border: none; padding: 0; margin: 0;
+        font-size: 18px; color: var(--light-text);
+        display: flex; align-items: center; justify-content: center;
+        transition: color 0.2s;
+    }
+    button.icon-btn:hover { color: var(--primary); }
+
+    /* 列表项 */
+    ul { list-style: none; padding: 0; margin: 0; }
+    .list-item {
+      background: var(--card-bg);
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      border-left: 5px solid var(--primary); /* 更粗的左边条 */
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    .list-item-content { flex: 1; }
+    .list-item-title { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
+    .list-item-meta { font-size: 12px; color: var(--light-text); }
+    .list-item-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+    .badge {
+      font-size: 10px; padding: 3px 8px; border-radius: 12px;
+      background: #e9ecef; color: var(--light-text);
+      margin-left: 8px; font-weight: 500;
+      display: inline-flex; align-items: center;
+    }
+    .badge.green { background: #e7f9ee; color: var(--primary); }
+    .badge.red { background: #ffebeb; color: var(--danger); }
+    .badge.blue { background: #e0f2fe; color: var(--info); }
+    .badge.orange { background: #fff3e0; color: var(--warning); }
+
+    /* 底部导航栏 */
+    .tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: 65px;
+      background: #ffffff;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 1000;
+      padding-bottom: env(safe-area-inset-bottom);
+      box-shadow: 0 -2px 10px var(--shadow-light);
+    }
+    .tab-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--light-text);
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .tab-item.active { color: var(--primary); font-weight: 600; }
+    .tab-icon { font-size: 24px; margin-bottom: 2px; }
+
+    /* 报表图片生成容器 */
+    #reportImageContainer {
+        position: absolute; left: -9999px; top: 0;
+        background: white; width: 900px;
+        padding: 40px; box-sizing: border-box;
+    }
+    #reportImageContainer h1 {
+        font-size: 28px; color: #222; text-align: center; margin-bottom: 20px;
+    }
+    #reportImageContainer table {
+        width: 100%; border-collapse: collapse; text-align: center;
+        margin-top: 20px; font-size: 14px;
+    }
+    #reportImageContainer th, #reportImageContainer td {
+        border: 1px solid #ddd; padding: 10px;
+    }
+    #reportImageContainer thead { background: var(--primary); color: white; }
+    #reportImageContainer tbody tr:nth-child(even) { background: #f8f8f8; }
+  </style>
+</head>
+<body>
+
+<div id="loginArea">
+  <div class="card" style="margin: 50px 20px;">
+    <h2>🔐 系统登录</h2>
+    <div class="input-group">
+      <input type="text" id="username" placeholder="管理员账号">
+      <input type="password" id="password" placeholder="访问密码">
+      <button onclick="login()">进入管理系统</button>
+    </div>
+  </div>
+</div>
+
+<div id="mainApp" style="display:none;">
+  <div class="app-container">
+    
+    <div id="page_bill" class="page-content active">
+      <h3>📈 营收与支出记录</h3>
+      <div class="card">
+        <h4>新增账单</h4>
+        <div class="input-group">
+          <div class="row">
+            <div><label>日期</label><input type="date" id="billDate"></div>
+            <div><label>金额</label><input type="number" id="billMoney" placeholder="0.00" oninput="autoCalcLessons()"></div>
+          </div>
+          <div class="row">
+            <div>
+              <label>类型</label>
+              <select id="billType" onchange="toggleLessonInput()">
+                <option value="收入">收入</option>
+                <option value="支出">支出</option>
+              </select>
+            </div>
+            <div>
+              <label>项目</label>
+              <select id="billCat">
+                <option value="学费">学费</option>
+                <option value="乐器销售">乐器销售</option>
+                <option value="房租物业">房租物业</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div style="flex:2;">
+              <label>乐器种类</label>
+              <select id="billInstrument">
+                <option value="无">无</option>
+                <option value="架子鼓">架子鼓</option>
+                <option value="吉他">吉他</option>
+                <option value="钢琴">钢琴</option>
+                <option value="声乐">声乐</option>
+                <option value="笛子">笛子</option>
+                <option value="古筝">古筝</option>
+                <option value="琵琶">琵琶</option>
+                <option value="二胡">二胡</option>
+              </select>
+            </div>
+            <div style="flex:3" id="lessonSyncArea">
+              <label>关联学生 (若为缴费)</label>
+              <input type="text" id="billStudent" placeholder="学生姓名">
+              <label style="margin-top:8px">增加课时量 (可手动调整)</label>
+              <input type="number" id="manualLessons" placeholder="根据金额自动计算...">
+            </div>
+          </div>
+          <label>备注</label>
+          <input type="text" id="billRemark" placeholder="备注信息 (如：教材费, 促销活动)">
+          <button onclick="addBill()">保存账单</button>
+        </div>
+      </div>
+      
+      <div class="card">
+        <h4>高级筛选</h4>
+        <div class="input-group">
+          <label>关键词 (学生/备注/乐器)</label>
+          <input type="text" id="filterKeyword" placeholder="输入关键词...">
+          <div class="row">
+            <div><label>起始日期</label><input type="date" id="filterStartDate"></div>
+            <div><label>结束日期</label><input type="date" id="filterEndDate"></div>
+          </div>
+          <div class="row">
+            <button class="info" onclick="renderBills()">应用筛选</button>
+            <button class="secondary" onclick="resetBillFilters()">重置筛选</button>
+            <button class="warning" onclick="generateBillReport()">生成图片报表</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>筛选结果概览</h4>
+        <div class="row" style="margin-bottom:10px;">
+          <div><label>总收入</label><div style="font-weight:bold; color:var(--primary);">¥ <span id="totalIncome">0.00</span></div></div>
+          <div><label>总支出</label><div style="font-weight:bold; color:var(--danger);">¥ <span id="totalExpense">0.00</span></div></div>
+          <div><label>净结余</label><div style="font-weight:bold; color:var(--info);">¥ <span id="netBalance">0.00</span></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>账单明细列表</h4>
+        <div id="billList"></div>
+        <p id="noBillData" style="text-align:center; color:var(--light-text); display:none;">暂无账单数据。</p>
+      </div>
+    </div>
+
+    <div id="page_schedule" class="page-content">
+      <h3>📅 教室预约与排课</h3>
+      <div class="card">
+        <h4>新增预约</h4>
+        <div class="input-group">
+          <label>教室</label>
+          <select id="room"><option>1号钢琴房</option><option>2号架子鼓房</option><option>大教室</option></select>
+          <label>教师姓名</label>
+          <input type="text" id="teacher" placeholder="教师姓名">
+          <label>预约时间</label>
+          <input type="datetime-local" id="lessonTime">
+          <button onclick="addSchedule()">提交预约</button>
+        </div>
+      </div>
+      <div class="card">
+        <h4>我的预约列表</h4>
+        <div id="scheduleList"></div>
+        <p id="noScheduleData" style="text-align:center; color:var(--light-text); display:none;">暂无预约排课。</p>
+      </div>
+    </div>
+
+    <div id="page_student" class="page-content">
+      <h3>👥 学员签到与课时管理</h3>
+      <div class="card">
+        <h4>搜索学员</h4>
+        <input type="text" id="searchStu" placeholder="输入学员姓名搜索..." oninput="renderStudents()">
+      </div>
+      <div class="card">
+        <h4>学员列表</h4>
+        <div id="studentList"></div>
+        <p id="noStudentData" style="text-align:center; color:var(--light-text); display:none;">暂无学员数据。</p>
+      </div>
+    </div>
+
+    <div id="page_admin" class="page-content">
+      <h3>⚙️ 系统管理与工具</h3>
+      <div class="card">
+        <h4>新增学员</h4>
+        <div class="input-group">
+          <label>学生姓名</label>
+          <input type="text" id="newStuName" placeholder="学生姓名">
+          <label>初始课时量</label>
+          <input type="number" id="newStuLessons" placeholder="0" value="0">
+          <button onclick="addStudent()">添加新学员</button>
+        </div>
+      </div>
+      <div class="card">
+        <h4>数据工具</h4>
+        <div class="input-group">
+          <button class="secondary" onclick="exportData()">导出全量数据备份 (JSON)</button>
+          <button class="danger" onclick="confirmLogout()">退出登录</button>
+        </div>
+      </div>
+    </div>
+
+  </div> <div class="tab-bar">
+    <div class="tab-item active" onclick="switchTab('bill', this)"><span class="tab-icon">💰</span><span>账本</span></div>
+    <div class="tab-item" onclick="switchTab('schedule', this)"><span class="tab-icon">📅</span><span>排课</span></div>
+    <div class="tab-item" onclick="switchTab('student', this)"><span class="tab-icon">👥</span><span>学员</span></div>
+    <div class="tab-item" onclick="switchTab('admin', this)"><span class="tab-icon">⚙️</span><span>管理</span></div>
+  </div>
+</div> <div id="reportImageContainer">
+    <h1>乐器行账单报表</h1>
+    <p id="reportImageDateRange" style="text-align: center; color: #666; margin-bottom: 20px;"></p>
+    <table>
+        <thead>
+            <tr><th>日期</th><th>项目</th><th>乐器</th><th>学生</th><th>类型</th><th>金额</th><th>备注</th></tr>
+        </thead>
+        <tbody id="reportTableBody"></tbody>
+    </table>
+    <div style="margin-top:20px; text-align:right; font-weight:bold;">
+        <p>总收入: <span style="color:var(--primary);">¥ <span id="reportTotalIncome">0.00</span></span></p>
+        <p>总支出: <span style="color:var(--danger);">¥ <span id="reportTotalExpense">0.00</span></span></p>
+        <p>净结余: <span style="color:var(--info);">¥ <span id="reportNetBalance">0.00</span></span></p>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/crypto-js@4.1.1/crypto-js.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<script>
+  // ==========================================================
+  // 全局数据与配置
+  // ==========================================================
+  let db = { bills: [], schedules: [], students: [] };
+  let currentUser = "", currentPass = "";
+  const LESSON_PRICE = 150; // 课时单价
+
+  // ==========================================================
+  // 工具函数
+  // ==========================================================
+  // 格式化金额为两位小数
+  const formatMoney = num => parseFloat(num).toFixed(2);
+  // 安全的本地存储
+  function saveToLocalStorage() {
+    try {
+      const cipher = CryptoJS.AES.encrypt(JSON.stringify(db), currentPass).toString();
+      localStorage.setItem("musicschool_data_" + currentUser, cipher);
+    } catch (e) {
+      alert("数据保存失败！可能是存储空间不足或密码错误，请检查。");
+      console.error("Save error:", e);
+    }
+  }
+
+  // ==========================================================
+  // 登录与初始化
+  // ==========================================================
+  function login() {
+    const u = document.getElementById("username").value.trim();
+    const p = document.getElementById("password").value.trim();
+    if (!u || !p) { alert("请输入管理员账号和密码！"); return; }
+
+    const saved = localStorage.getItem("musicschool_data_" + u);
+    if (saved) {
+      try {
+        const bytes = CryptoJS.AES.decrypt(saved, p);
+        const decryptedData = bytes.toString(CryptoJS.enc.Utf8);
+        if (!decryptedData) throw new Error("Decryption failed, likely wrong password.");
+        db = JSON.parse(decryptedData);
+      } catch(e) {
+        alert("密码错误或数据已损坏，请重试！");
+        console.error("Login decrypt error:", e);
+        return;
+      }
+    } else {
+        alert("首次登录，将为您创建新账户！请牢记密码。");
+    }
+    
+    currentUser = u;
+    currentPass = p;
+    document.getElementById("loginArea").style.display = "none";
+    document.getElementById("mainApp").style.display = "block";
+    document.getElementById("billDate").value = new Date().toISOString().split('T')[0];
+    toggleLessonInput(); // 初始化显示/隐藏课时输入
+    initRender(); // 渲染所有页面数据
+  }
+
+  function confirmLogout() {
+    if (confirm("确定要退出登录吗？")) {
+      location.reload(); // 刷新页面即回到登录界面
+    }
+  }
+
+  // ==========================================================
+  // 页面切换
+  // ==========================================================
+  function switchTab(pageId, el) {
+    document.querySelectorAll('.tab-item').forEach(i => i.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+    document.getElementById('page_' + pageId).classList.add('active');
+    initRender(); // 切换页面时刷新数据
+  }
+
+  // ==========================================================
+  // 【账本】页面功能
+  // ==========================================================
+  function autoCalcLessons() {
+    const money = parseFloat(document.getElementById("billMoney").value) || 0;
+    const type = document.getElementById("billType").value;
+    if (type === "收入") {
+      document.getElementById("manualLessons").value = Math.floor(money / LESSON_PRICE);
+    } else {
+      document.getElementById("manualLessons").value = ""; // 支出不显示
+    }
+  }
+
+  function toggleLessonInput() {
+    const type = document.getElementById("billType").value;
+    document.getElementById("lessonSyncArea").style.display = type === "收入" ? "block" : "none";
+    autoCalcLessons(); // 切换类型时重新计算或清空
+  }
+
+  function addBill() {
+    const money = parseFloat(document.getElementById("billMoney").value);
+    const stuName = document.getElementById("billStudent").value.trim();
+    let addLessons = parseInt(document.getElementById("manualLessons").value) || 0;
+    const type = document.getElementById("billType").value;
+    const instrument = document.getElementById("billInstrument").value;
+
+    if (!money) { alert("请输入金额！"); return; }
+    if (type === "收入" && !stuName && addLessons > 0) {
+      if (!confirm("您正在添加收入并关联课时，但未填写学生姓名，确定继续吗？")) return;
+    }
+    if (type === "收入" && stuName && addLessons === 0) {
+      if (!confirm("您正在添加收入，但未设置增加课时，确定继续吗？")) return;
+    }
+    
+    db.bills.push({
+      id: Date.now(),
+      date: document.getElementById("billDate").value,
+      money, type,
+      cat: document.getElementById("billCat").value,
+      instrument: instrument, // 新增乐器种类
+      student: stuName || "-",
+      remark: document.getElementById("billRemark").value || "-"
+    });
+    
+    // 联动更新学生课时
+    if (type === "收入" && stuName !== "-" && addLessons > 0) {
+      const student = db.students.find(s => s.name === stuName);
+      if (student) {
+        student.total += addLessons;
+        alert(`账单已保存！学生【${stuName}】已增加 ${addLessons} 课时。`);
+      } else {
+        alert(`账单已保存，但未找到学生【${stuName}】，课时未自动增加。请在“管理”页添加该学生。`);
+      }
+    } else {
+      alert("账单已保存！");
+    }
+
+    saveToLocalStorage();
+    renderBills(); // 刷新账单列表
+    // 清空表单
+    document.getElementById("billMoney").value = "";
+    document.getElementById("billStudent").value = "";
+    document.getElementById("manualLessons").value = "";
+    document.getElementById("billRemark").value = "";
+    document.getElementById("billInstrument").value = "无"; // 重置乐器
+  }
+
+  // 渲染账单列表 (带筛选功能)
+  function renderBills() {
+    const keyword = document.getElementById("filterKeyword").value.trim().toLowerCase();
+    const startDate = document.getElementById("filterStartDate").value;
+    const endDate = document.getElementById("filterEndDate").value;
+
+    let filteredBills = db.bills.filter(bill => {
+      const matchKeyword = !keyword ||
+                           bill.student.toLowerCase().includes(keyword) ||
+                           bill.remark.toLowerCase().includes(keyword) ||
+                           bill.cat.toLowerCase().includes(keyword) ||
+                           bill.instrument.toLowerCase().includes(keyword); // 乐器种类也参与搜索
+      
+      const matchStartDate = !startDate || bill.date >= startDate;
+      const matchEndDate = !endDate || bill.date <= endDate;
+      return matchKeyword && matchStartDate && matchEndDate;
+    });
+
+    // 计算总收入、总支出、净结余
+    let totalIncome = 0;
+    let totalExpense = 0;
+    filteredBills.forEach(bill => {
+      if (bill.type === "收入") {
+        totalIncome += bill.money;
+      } else {
+        totalExpense += bill.money;
+      }
+    });
+    document.getElementById("totalIncome").innerText = formatMoney(totalIncome);
+    document.getElementById("totalExpense").innerText = formatMoney(totalExpense);
+    document.getElementById("netBalance").innerText = formatMoney(totalIncome - totalExpense);
+
+    const billListEl = document.getElementById("billList");
+    billListEl.innerHTML = "";
+    if (filteredBills.length === 0) {
+      document.getElementById("noBillData").style.display = "block";
+    } else {
+      document.getElementById("noBillData").style.display = "none";
+      filteredBills.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(bill => {
+        const isIncome = bill.type === "收入";
+        const listItem = document.createElement("div");
+        listItem.className = "list-item";
+        listItem.style.borderLeftColor = isIncome ? 'var(--primary)' : 'var(--danger)';
+        listItem.innerHTML = `
+          <div class="list-item-content">
+            <div class="list-item-title">
+              ${bill.student}
+              <span class="badge ${isIncome ? 'green' : 'red'}">${bill.type}</span>
+              <span class="badge ${bill.instrument !== '无' ? 'blue' : ''}">${bill.instrument}</span>
+            </div>
+            <div class="list-item-meta">
+              ${bill.date} | ${bill.cat} | ${bill.remark}
+            </div>
+          </div>
+          <div class="list-item-actions">
+            <span style="font-weight:bold; color:${isIncome ? 'var(--primary)' : 'var(--danger)'};">
+              ${isIncome ? '+' : '-'}¥${formatMoney(bill.money)}
+            </span>
+            <button class="small danger" onclick="deleteBill(${bill.id})">删除</button>
+          </div>
+        `;
+        billListEl.appendChild(listItem);
+      });
+    }
+  }
+
+  function deleteBill(id) {
+    if (confirm("确定要删除这条账单记录吗？")) {
+      db.bills = db.bills.filter(bill => bill.id !== id);
+      saveToLocalStorage();
+      renderBills();
+    }
+  }
+
+  function resetBillFilters() {
+    document.getElementById("filterKeyword").value = "";
+    document.getElementById("filterStartDate").value = "";
+    document.getElementById("filterEndDate").value = "";
+    renderBills();
+  }
+
+  async function generateBillReport() {
+    const reportContainer = document.getElementById("reportImageContainer");
+    const reportTableBody = document.getElementById("reportTableBody");
+    const reportImageDateRange = document.getElementById("reportImageDateRange");
+
+    const keyword = document.getElementById("filterKeyword").value.trim().toLowerCase();
+    const startDate = document.getElementById("filterStartDate").value;
+    const endDate = document.getElementById("filterEndDate").value;
+
+    let filteredBills = db.bills.filter(bill => {
+        const matchKeyword = !keyword ||
+                             bill.student.toLowerCase().includes(keyword) ||
+                             bill.remark.toLowerCase().includes(keyword) ||
+                             bill.cat.toLowerCase().includes(keyword) ||
+                             bill.instrument.toLowerCase().includes(keyword);
+        const matchStartDate = !startDate || bill.date >= startDate;
+        const matchEndDate = !endDate || bill.date <= endDate;
+        return matchKeyword && matchStartDate && matchEndDate;
+    }).sort((a, b) => new Date(a.date) - new Date(b.date)); // 报表按日期升序
+
+    reportTableBody.innerHTML = "";
+    let reportIncome = 0, reportExpense = 0;
+
+    if (filteredBills.length === 0) {
+        reportTableBody.innerHTML = '<tr><td colspan="7">暂无数据</td></tr>';
+    } else {
+        filteredBills.forEach(bill => {
+            if (bill.type === "收入") reportIncome += bill.money;
+            else reportExpense += bill.money;
+
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${bill.date}</td>
+                <td>${bill.cat}</td>
+                <td>${bill.instrument}</td>
+                <td>${bill.student}</td>
+                <td style="color:${bill.type === '收入' ? 'var(--primary)' : 'var(--danger)'};">${bill.type}</td>
+                <td style="font-weight:bold;">¥${formatMoney(bill.money)}</td>
+                <td>${bill.remark}</td>
+            `;
+            reportTableBody.appendChild(row);
+        });
+    }
+
+    reportImageDateRange.innerText = `数据范围: ${startDate || '全部'} 至 ${endDate || '全部'} (关键词: ${keyword || '无'}) | 生成时间: ${new Date().toLocaleString()}`;
+    document.getElementById("reportTotalIncome").innerText = formatMoney(reportIncome);
+    document.getElementById("reportTotalExpense").innerText = formatMoney(reportExpense);
+    document.getElementById("reportNetBalance").innerText = formatMoney(reportIncome - reportExpense);
+
+    reportContainer.style.left = "0"; // 临时显示容器以便截图
+    const canvas = await html2canvas(reportContainer, { scale: 2, useCORS: true });
+    const link = document.createElement('a');
+    link.download = `乐器行账单报表_${new Date().toLocaleDateString()}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+    reportContainer.style.left = "-9999px"; // 隐藏容器
+    alert("报表图片已生成并下载！");
+  }
+
+
+  // ==========================================================
+  // 【排课】页面功能
+  // ==========================================================
